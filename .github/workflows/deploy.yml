@@ -1,0 +1,98 @@
+name: Deploy Lumi Studio
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lumi-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: lumi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lumi_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      APP_ENV: development
+      DATABASE_URL: postgresql://postgres:ci-only@127.0.0.1:5432/lumi_test
+      ALLOWED_ORIGINS: http://127.0.0.1:3038
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+      - name: 在临时数据库测试后端
+        working-directory: src/backend
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m unittest -v
+          .venv/bin/python migrate.py
+      - name: 前端类型检查和浏览器联调
+        working-directory: src/frontend
+        run: |
+          npm ci
+          npm run build:local
+          npm run typecheck
+          npm run test:e2e
+      - name: 同源生产构建
+        working-directory: src/frontend
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ''
+        run: |
+          rm -rf out .next
+          npm run build
+          if grep -rFq '127.0.0.1:8000' out; then
+            echo "生产构建引用了本地接口"
+            exit 1
+          fi
+      - name: 打包并检查 main 最新提交
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash ops/package.sh > "$RUNNER_TEMP/lumi.tar"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: 通过受限 SSH 发布
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_PORT: ${{ vars.SSH_PORT }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key"
+          unset SSH_PRIVATE_KEY
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+          ssh -T -C -p "$SSH_PORT" -i "$dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 "$SSH_USER@$SSH_HOST" < "$RUNNER_TEMP/lumi.tar"
+      - name: 核对公网 HTTPS、静态资源和作品接口
+        run: python ops/verify.py src/frontend/out
