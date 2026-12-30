@@ -74,7 +74,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash ops/package.sh > "$RUNNER_TEMP/lumi.tar"
+          python ops/package.py > "$RUNNER_TEMP/lumi.tar"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: 通过受限 SSH 发布
         env:
