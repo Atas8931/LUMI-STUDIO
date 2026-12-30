@@ -63,7 +63,12 @@ for (const width of [1440, 768, 390, 320]) {
     }
     await page.getByRole('button', { name: '全部', exact: true }).click();
     await expect(page.locator('.work')).toHaveCount(9);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    // Linux Chrome 的纵向滚动条会占用视口宽度，按实际可用宽度检查横向溢出。
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth).toBe(clientWidth);
     expect(errors).toEqual([]);
   });
 }
