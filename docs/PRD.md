@@ -7,15 +7,14 @@
 | ✅ Done | 3 | 摄影作品网站前端 | 基于五套参考重做双端主页和作品浏览体验 | [新版预览](UI.md#prd-3-前端重做) 已通过静态构建和 8 项浏览器测试。使用示意照片，预约单仅本地生成。 |
 | ✅ Done | 4 | 主页 v2 数据库与后端 API | 按新版首页建立 PostgreSQL 表结构和 FastAPI 只读接口 | [后端说明](../src/backend/README.md) · 本地迁移、10 项测试和浏览器核对通过。图片由静态站点提供，前端接入见 PRD 5。 |
 | ✅ Done | 5 | 本地前后端联调并测试 | 接入首页、作品筛选与单张详情，验证浏览器到本机 PostgreSQL 的完整流程 | [本地运行](../src/frontend/README.md) · 3 个只读接口已接通，后端 10 项、浏览器 12 项测试通过。预约单保持本地生成。 |
-| 🔥 InProgress | 6 | 前后端与 GitHub Actions 自动部署 | 发布静态站点和 FastAPI，接入生产库，配置 HTTPS 和 main 自动发布 | [线上站点](https://profile.atasworks.xyz/) · SSH 直接发布，示意照片和文案暂时保留。正在配置 GitHub 自动部署。 |
+| ✅ Done | 6 | 前后端与 GitHub Actions 自动部署 | 发布静态站点和 FastAPI，接入生产库，配置 HTTPS 和 main 自动发布 | [线上站点](https://profile.atasworks.xyz/) · [main 自动部署通过](https://github.com/Atas8931/LUMI-STUDIO/actions/runs/52875319849)，保留手动版本和数据库备份。示意照片和文案待替换，共享主机有内存压力。 |
 
 ### PRD 6 部署验收
 
 - [x] HTTP 跳转 HTTPS，站点使用独立证书，Certbot 模拟续期通过。
 - [x] 公网 4 个页面和 10 张图片与生产构建一致，3 个只读接口返回生产库内容，3 个分类和 9 张详情逐项核对通过。
 - [x] LUMI 服务已启用开机自启，仅监听本机 8001。主站及 TextLab 首页与发布前一致，TextLab 接口可用。
-
-- [ ] 推送 main 后 GitHub Actions 完成测试、构建、迁移、发布和公网验收。
+- [x] 推送 main 后 GitHub Actions 完成 10 项后端测试、12 项浏览器测试、生产构建、备份、迁移检查、发布和公网验收，服务运行目录及版本已核对。
 
 ### PRD 2 设计稿验收
 
