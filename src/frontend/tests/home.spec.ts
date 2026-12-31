@@ -68,7 +68,7 @@ for (const width of [1440, 768, 390, 320]) {
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
     }));
-    expect(scrollWidth).toBe(clientWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     expect(errors).toEqual([]);
   });
 }
@@ -117,7 +117,10 @@ test('手机滑动切换首屏与全屏作品', async ({ browser }) => {
   await expect(page.locator('.slide-hero')).toHaveClass(/shown/);
   await page.getByRole('navigation').getByText('作品集').click();
   await page.getByRole('button', { name: '情侣', exact: true }).click();
+  await expect(page.locator('.work')).toHaveCount(3);
   await page.locator('.work').first().tap();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('dialog img')).toHaveAttribute('src', '/photos/mono.webp');
   await swipe();
   await expect(page.locator('dialog img')).toHaveAttribute('src', '/photos/train.webp');
   await ctx.close();
