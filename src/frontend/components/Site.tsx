@@ -42,6 +42,7 @@ export function Footer() {
       <Link href="/" aria-label={(data?.studio.name ?? 'Lumi Studio') + ' 首页'}>
         <Wordmark />
       </Link>
+      <span className="footer-note">Life, in its quiet moments.</span>
       <Link href="/contact/">
         联系预约 <Arrow direction="diagonal" />
       </Link>

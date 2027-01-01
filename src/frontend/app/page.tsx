@@ -174,6 +174,19 @@ export default function Home() {
           </Link>
         </Reveal>
       </section>
+      <section className="manifesto" aria-label="摄影理念">
+        <Reveal>
+          <p className="eyebrow">摄影理念</p>
+          <p className="manifesto-line">
+            把光线、风，和那些
+            <em>细小的瞬间</em>
+            留在照片里。
+          </p>
+          <Link href="/contact/" className="inline-link">
+            预约一次拍摄 <Arrow direction="diagonal" />
+          </Link>
+        </Reveal>
+      </section>
       {open !== null && <Viewer items={selected} start={open} close={() => setOpen(null)} />}
     </>
   );
